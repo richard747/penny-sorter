@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ coin.id }} · Penny Watch{% endblock %}
+{% block body %}
+<p class="back"><a href="{{ url_for('review') }}">Back to review</a></p>
+<h1>
+  {% if coin.year %}{{ coin.year }}{% if coin.mint %}-{{ coin.mint }}{% elif coin.mint == "" %} (no mint mark){% endif %}{% else %}Date not read{% endif %}
+</h1>
+<p class="muted">{{ coin.timestamp }} · {{ coin.status }}</p>
+
+<div class="photos">
+  {% for name in ["reverse", "obverse", "capture"] %}
+    {% if coin.images.get(name) %}
+    <figure>
+      <img src="{{ url_for('media', coin_id=coin.id, name=name) }}" alt="{{ name }} of this coin">
+      <figcaption>{{ name }}</figcaption>
+    </figure>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<section class="card">
+  <h2>What the scanner thinks</h2>
+  <dl>
+    <div><dt>Side</dt><dd>{{ coin.side }}</dd></div>
+    <div><dt>Reverse design</dt><dd>{{ coin.reverse_type or "—" }}</dd></div>
+    <div><dt>Design confidence</dt><dd>{{ "%.0f"|format(coin.classification_confidence * 100) }}%</dd></div>
+    <div><dt>Color guess</dt><dd>{{ coin.metal }} ({{ "%.0f"|format(coin.metal_confidence * 100) }}%)</dd></div>
+    <div><dt>Year</dt><dd>{% if coin.year %}{{ coin.year }}{% else %}not read{% endif %}</dd></div>
+    <div><dt>Mint mark</dt><dd>{% if coin.mint == "" %}none seen{% elif coin.mint %}{{ coin.mint }}{% else %}not read{% endif %}</dd></div>
+    <div><dt>Date confidence</dt><dd>{% if coin.ocr_confidence is not none %}{{ "%.0f"|format(coin.ocr_confidence * 100) }}%{% else %}not run (date is on the obverse){% endif %}</dd></div>
+  </dl>
+  {% if coin.ocr_message %}<p class="muted">{{ coin.ocr_message }}</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>{% if coin.flagged %}Why it was pulled{% else %}Not flagged{% endif %}</h2>
+  {% if coin.reasons %}
+  <ul class="detail-reasons">
+    {% for reason in coin.reasons %}
+    <li><strong>{{ reason.code.replace("_", " ") }}.</strong> {{ reason.detail }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Nothing in the rules matched, and the read was confident enough to let it pass.</p>
+  {% endif %}
+</section>
+
+<div class="actions stack">
+  <form method="post" action="{{ url_for('set_status', coin_id=coin.id) }}">
+    <input type="hidden" name="status" value="keep">
+    <button type="submit">Keep</button>
+  </form>
+  <form method="post" action="{{ url_for('set_status', coin_id=coin.id) }}">
+    <input type="hidden" name="status" value="reviewed">
+    <button type="submit" class="secondary">Mark reviewed</button>
+  </form>
+  <form method="post" action="{{ url_for('set_status', coin_id=coin.id) }}">
+    <input type="hidden" name="status" value="discard">
+    <button type="submit" class="ghost">Discard</button>
+  </form>
+</div>
+{% endblock %}

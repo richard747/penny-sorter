@@ -1,0 +1,169 @@
+# Penny Watch configuration. Edit this file on the Pi; restart the service after changes.
+# Lists (such as key_dates) replace the built-in list. They are not appended.
+
+camera:
+  # auto: picamera2 on the Pi, mock images if that library is missing.
+  backend: auto
+  mock_dir: samples/demo
+  loop: false
+  preview_size: [320, 240]
+  # Output size of the still. The camera picks a real sensor mode and scales.
+  # Raise this if dates are too soft, lower it if the Pi runs out of memory.
+  still_size: [1600, 1200]
+  preview_interval_ms: 100
+  # Picamera2's RGB888 buffer is already BGR for OpenCV. Set true if copper looks blue.
+  swap_rb: false
+  # continuous, auto, or manual. Fixed-focus Camera Module v1/v2 ignore this.
+  focus_mode: continuous
+  lens_position: null
+  # Optional libcamera controls, numbers and booleans only. Example:
+  # controls:
+  #   Brightness: 0.0
+  controls: {}
+
+detect:
+  # dark: penny on black felt. light: dark coin on a white field. auto: try both.
+  background: dark
+  min_radius_frac: 0.12
+  max_radius_frac: 0.48
+  min_circularity: 0.80
+  min_contrast: 25
+  # How many steady preview frames before a still is taken.
+  stability_frames: 5
+  stability_center_px: 8
+  stability_radius_px: 6
+  # How many empty frames before the rig will accept another coin.
+  absent_frames: 4
+  busy_cooldown_frames: 8
+  hough_dp: 1.2
+  hough_param1: 80
+  hough_param2: 28
+
+classify:
+  template_size: 128
+  rotation_step_deg: 10
+  # Below this edge score the side is "unknown" and the coin is flagged.
+  min_score: 0.55
+  min_confidence: 0.34
+  model_path: models/penny.npz
+  references_dir: references
+  max_references_per_class: 6
+  metal_steel_max_saturation: 45
+  metal_zinc_min_value: 175
+  metal_copper_max_hue: 22
+  metal_copper_min_saturation: 70
+
+ocr:
+  enabled: true
+  rotation_step_deg: 5
+  date_year_min: 1909
+  date_year_max: null
+  timeout_seconds: 8
+  min_year_confidence: 0.40
+
+flags:
+  flag_wheat: true
+  # Dated cents from before this year are flagged as 95% copper. 1943 is excluded
+  # here because circulating 1943 cents are steel; a copper-colored 1943 is a
+  # separate rule below.
+  flag_pre_1982_copper: true
+  copper_before_year: 1982
+  flag_low_classification: true
+  min_classification_confidence: 0.45
+  # Applies to obverse captures. A reverse has no date, so a skipped OCR is not a miss.
+  flag_low_ocr: true
+  min_ocr_confidence: 0.40
+  flag_composition_mismatches: true
+  metal_confidence_for_mismatch: 0.55
+  # mint: S, D, P, none (no mint mark), or any.
+  # These rules do not prove a variety. They ask a person to check.
+  # match_if_mint_unknown: also flag when the year matches but the mint mark was not read.
+  key_dates:
+    - year: 1909
+      mint: S
+      label: "1909-S / 1909-S VDB"
+      match_if_mint_unknown: true
+      note: "Semi-key. Flip to the reverse and look for the VDB initials at the bottom rim; 1909-S VDB is the rare one. A plain 1909-S has no VDB."
+    - year: 1914
+      mint: D
+      label: "1914-D"
+      match_if_mint_unknown: true
+      note: "Key date. Confirm the mint mark is a real D and not a nick or a filled die."
+    - year: 1922
+      mint: none
+      label: "1922 no-D"
+      match_if_mint_unknown: true
+      note: "Philadelphia struck no cents in 1922. A missing or very weak D is the 1922 no-D variety. A strong, clear D is the common 1922-D."
+    - year: 1931
+      mint: S
+      label: "1931-S"
+      match_if_mint_unknown: true
+      note: "Semi-key wheat cent. Confirm the S mint mark."
+    - year: 1955
+      mint: none
+      label: "1955 doubled die"
+      match_if_mint_unknown: true
+      note: "The famous doubled die is the Philadelphia coin with no mint mark. Look for strong doubling on LIBERTY, IN GOD WE TRUST, and the date. 1955-D and 1955-S are not this variety."
+    - year: 1969
+      mint: S
+      label: "1969-S doubled die"
+      match_if_mint_unknown: true
+      note: "Check for a doubled-die obverse. A real one has obvious doubling; most 1969-S cents are normal."
+    - year: 1972
+      mint: none
+      label: "1972 doubled die"
+      match_if_mint_unknown: true
+      note: "The strong doubled-die obverse is the no-mint-mark coin. Compare LIBERTY and IN GOD WE TRUST with a normal 1972."
+    - year: 1982
+      mint: any
+      label: "1982 small date"
+      match_if_mint_unknown: true
+      note: "Transitional year: copper (about 3.1 g) and zinc (about 2.5 g) were both struck, with large and small dates. The valuable one is the 1982-D small-date copper. Weigh it. This app cannot see the die or the weight."
+    - year: 1983
+      mint: none
+      label: "1983 doubled die reverse"
+      match_if_mint_unknown: true
+      note: "Flip the coin. On a doubled-die reverse, ONE CENT and the other reverse lettering are strongly doubled."
+    - year: 1992
+      mint: any
+      label: "1992 close AM"
+      match_if_mint_unknown: true
+      note: "On the reverse, the A and M in AMERICA nearly touch (close AM). Normal coins have a wider gap. Both Philadelphia and Denver exist."
+    - year: 1998
+      mint: none
+      label: "1998 wide AM"
+      match_if_mint_unknown: true
+      note: "A circulation strike with a wide gap between A and M in AMERICA. Proofs normally have the wide spacing; a business strike with it is the variety."
+    - year: 1999
+      mint: none
+      label: "1999 wide AM"
+      match_if_mint_unknown: true
+      note: "Wide AM in AMERICA on the reverse of a circulation strike. Confirm it is not a proof."
+    - year: 2000
+      mint: none
+      label: "2000 wide AM"
+      match_if_mint_unknown: true
+      note: "Wide AM in AMERICA on the reverse of a circulation strike. Confirm it is not a proof."
+    - year: 1960
+      mint: any
+      label: "1960 small date"
+      match_if_mint_unknown: true
+      note: "Compare the date with a large-date 1960. Small dates exist for both 1960 and 1960-D; the Philadelphia small date is the better of the two."
+    - year: 1970
+      mint: S
+      label: "1970-S small date"
+      match_if_mint_unknown: true
+      note: "Small-date 1970-S. The large-date 1970-S is common. Compare the 7 and the 0."
+
+pairing:
+  # A reverse and an obverse seen within this many seconds are stored as one coin.
+  enabled: true
+  window_seconds: 25
+
+storage:
+  dir: data
+  retain_unflagged_images: true
+
+web:
+  host: 0.0.0.0
+  port: 8080

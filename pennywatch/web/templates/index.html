@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Live · Penny Watch{% endblock %}
+{% block body %}
+<section class="live-card">
+  <img id="live" src="{{ url_for('live') }}" alt="Latest camera preview">
+  <p id="state" class="state">{{ status.label }}</p>
+  <p id="message" class="muted">{{ status.message }}</p>
+</section>
+
+<section class="stats">
+  <div><strong>{{ counts.total }}</strong><span>scanned</span></div>
+  <div><strong>{{ counts.pending }}</strong><span>to review</span></div>
+  <div><strong>{{ counts.flagged }}</strong><span>flagged</span></div>
+</section>
+
+{% if latest %}
+<section class="card">
+  <h2>Latest capture</h2>
+  <p class="muted">{{ latest.timestamp }}</p>
+  <p>
+    {% if latest.side == "both" %}Both sides{% elif latest.side == "reverse" %}Reverse{% elif latest.side == "obverse" %}Obverse{% else %}Unclear side{% endif %}
+    {% if latest.reverse_type %} · {{ latest.reverse_type }}{% endif %}
+    {% if latest.year %} · {{ latest.year }}{% if latest.mint %}-{{ latest.mint }}{% elif latest.mint == "" %} (no mint mark){% endif %}{% endif %}
+  </p>
+  <p>Design confidence {{ "%.0f"|format(latest.classification_confidence * 100) }}%</p>
+  {% if latest.flagged %}
+    <p class="flag">Flagged · {{ latest.reasons|length }} reason{% if latest.reasons|length != 1 %}s{% endif %}</p>
+    <a class="button" href="{{ url_for('coin', coin_id=latest.id) }}">Open it</a>
+  {% else %}
+    <p class="ok">Not flagged</p>
+  {% endif %}
+</section>
+{% else %}
+<section class="card">
+  <h2>No captures yet</h2>
+  <p>Set a penny on the dark background and hold it still. The scanner takes one still per side, then waits for you to pick the coin up.</p>
+</section>
+{% endif %}
+
+<p class="actions"><a class="button" href="{{ url_for('review') }}">Review flagged coins</a></p>
+
+<script>
+  const live = document.getElementById("live");
+  const state = document.getElementById("state");
+  const message = document.getElementById("message");
+  async function tick() {
+    live.src = "{{ url_for('live') }}?t=" + Date.now();
+    try {
+      const response = await fetch("{{ url_for('api_status') }}", {cache: "no-store"});
+      const payload = await response.json();
+      state.textContent = payload.label || payload.state || "";
+      message.textContent = payload.message || "";
+    } catch (err) {
+      message.textContent = "Lost the connection to the Pi.";
+    }
+  }
+  setInterval(tick, 800);
+</script>
+{% endblock %}

@@ -1,0 +1,6 @@
+# Pure-Python packages. On Raspberry Pi OS, install OpenCV, NumPy, and
+# Picamera2 from apt (see scripts/install.sh). Do not pip-install opencv or
+# picamera2 on the Pi; the apt builds are the ones that link libcamera.
+flask>=3.0
+pyyaml>=6.0
+pytesseract>=0.3.10

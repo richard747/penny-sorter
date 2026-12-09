@@ -1,0 +1,17 @@
+# Laptop demo. Replays samples/demo instead of a Pi camera.
+camera:
+  backend: mock
+  mock_dir: samples/demo
+  loop: true
+  preview_interval_ms: 150
+
+detect:
+  stability_frames: 4
+  absent_frames: 3
+
+web:
+  host: 127.0.0.1
+  port: 8080
+
+storage:
+  dir: data
