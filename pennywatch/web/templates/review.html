@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Review · Penny Watch{% endblock %}
+{% block body %}
+<h1>Flagged coins</h1>
+<p class="filters">
+  <a class="{% if show != 'all' %}on{% endif %}" href="{{ url_for('review') }}">Needs a look</a>
+  <a class="{% if show == 'all' %}on{% endif %}" href="{{ url_for('review', show='all') }}">Everything flagged</a>
+</p>
+{% if not coins %}
+<section class="card">
+  <p>{% if show == 'all' %}Nothing has been flagged yet.{% else %}The review pile is clear.{% endif %}</p>
+</section>
+{% endif %}
+<ul class="gallery">
+  {% for coin in coins %}
+  <li>
+    <a class="card link" href="{{ url_for('coin', coin_id=coin.id) }}">
+      {% if coin.image %}
+      <img src="{{ url_for('media', coin_id=coin.id, name=coin.image.split('/')[-1].split('.')[0]) }}" alt="Flagged coin {{ coin.id }}">
+      {% endif %}
+      <p class="title">
+        {% if coin.year %}{{ coin.year }}{% if coin.mint %}-{{ coin.mint }}{% elif coin.mint == "" %} plain{% endif %}{% else %}Date not read{% endif %}
+        {% if coin.reverse_type %} · {{ coin.reverse_type }}{% endif %}
+      </p>
+      <ul class="reasons">
+        {% for reason in coin.reasons %}
+        <li>{{ reason.code.replace("_", " ") }}</li>
+        {% endfor %}
+      </ul>
+      <p class="muted">{{ coin.status }} · design {{ "%.0f"|format(coin.classification_confidence * 100) }}%</p>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}
